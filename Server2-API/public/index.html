@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>jim3.xyz</title>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="stylesheet" href="styles.css" />
+        <script src="plotly-2.29.1.min.js" charset="utf-8"></script>
+    </head>
+    <body>
+        <h2>IoT Event Streamer</h2>
+
+        <p>BME680 Sensor Readings</p>
+        <table class="bme680-table">
+            <!-- header row-->
+            <tr>
+                <th>Measurement</th>
+                <th>Value</th>
+            </tr>
+
+            <!-- data rows -->
+            <tr>
+                <td>Temperature <code>C&deg;</code></td>
+                <td id="temperature"></td>
+            </tr>
+            <tr>
+                <td>Temperature <code>F&deg;</code></td>
+                <td id="temperaturef"></td>
+            </tr>
+            <tr>
+                <td>Humidity <code>&#37</code></td>
+                <td id="humidityPercentage"></td>
+            </tr>
+            <tr>
+                <td>Pressure <code>hPa</code></td>
+                <td id="pressure"></td>
+            </tr>
+            <tr>
+                <td>Gas <code>k&#8486;</code></td>
+                <td id="gas"></td>
+            </tr>
+            <tr>
+                <td>Altitude <code>meters</code></td>
+                <td id="altitude"></td>
+                <!-- in meters -->
+            </tr>
+        </table>
+
+        <p>ADXL362 Sensor Readings</p>
+        <table class="adxl362-table">
+            <tr>
+                <th>Measurement</th>
+                <th>Value</th>
+            </tr>
+            <tr>
+                <td>X-Axis</td>
+                <td id="axis-x"></td>
+            </tr>
+            <tr>
+                <td>Y-Axis</td>
+                <td id="axis-y"></td>
+            </tr>
+            <tr>
+                <td>Z-Axis</td>
+                <td id="axis-z"></td>
+            </tr>
+        </table>
+         
+    </body>
+
+    <!-- ------------------------- -->
+
+    <script>
+        var source = new EventSource("https://jim3.xyz/events");
+
+        source.onmessage = function (event) {
+            console.log(event.data);
+            var data = JSON.parse(event.data);
+            // map of name values to HTML elements
+            if (data.sensorType === "bme680") {
+                var bme680 = {
+                    temperatureInC: "temperature",
+                    temperatureInF: "temperaturef",
+                    humidityPercentage: "humidityPercentage",
+                    pressureHpa: "pressure",
+                    gasResistanceKOhms: "gas",
+                    approxAltitudeInM: "altitude",
+                };
+                // Update the HTML elements for the BME680 sensor readings
+                for (var key in data) {
+                    if (bme680[key]) {
+                        var element = document.getElementById(bme680[key]);
+                        var value = data[key];
+
+                        console.log(key, value); // temperatureInC 24.99
+                        element.textContent =
+                            // key.charAt(0).toUpperCase() + key.slice(1) + ": " + value;
+                            value;
+                    }
+                }
+            }
+
+            if (data.sensorType === "adxl362") {
+                var adxl362 = {
+                    x: "axis-x",
+                    y: "axis-y",
+                    z: "axis-z",
+                };
+                // Update the HTML elements for the ADXL362 sensor readings
+                for (var key in data) {
+                    if (adxl362[key]) {
+                        var element = document.getElementById(adxl362[key]);
+                        var value = data[key];
+                        element.textContent =
+                            key.charAt(0).toUpperCase() + key.slice(1) + ": " + value;
+                    }
+                }
+            }
+        };
+        source.onerror = function (event) {
+            console.error("EventSource failed:", event);
+        };
+    </script>
+</html>
